@@ -60,11 +60,24 @@ interface EvidenceRecord {
   name: string | null;
 }
 
+export interface RankFactor {
+  id: string;
+  relation: "lower" | "higher" | null;
+}
+
 export interface GNDetail {
   evaluation_id: string;
   snapshot_id: string;
   gn_id: string;
   explanation: string | null;
+  rank_comparison?: {
+    gn_name: string;
+    rank: number;
+    score?: number | null;
+    advantages: RankFactor[];
+    disadvantages: RankFactor[];
+  } | null;
+  factor_breakdown?: Record<string, { points: number | null; peer_points: number | null; peer_value: number | null }>;
   indicators: {
     id: string;
     value: number | null;
@@ -73,6 +86,7 @@ export interface GNDetail {
     rule_id: string | null;
     rule_version: string | null;
     rule_description: string | null;
+    sources?: { type: string; value: number; unit: string; label: string | null }[];
   }[];
   businesses: (EvidenceRecord & { status: string | null; categories: string[] })[];
   attractions: (EvidenceRecord & {

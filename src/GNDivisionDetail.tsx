@@ -1,31 +1,99 @@
 import { useEffect, useState } from "react";
-import { Readiness } from "./AssessmentResults";
 import { api, errorMessage, type AssessedDivision, type Assessment, type GNDetail } from "./api";
+import { describeFactor, describeMeasurement, describeSource, factorName, formatMeasurement, formatPoints, ordinal, withholdingReasons, withholdingTopics } from "./resultLanguage";
 
 const unavailable = "Unavailable";
-const numberFormat = new Intl.NumberFormat("en-LK", { maximumSignificantDigits: 6 });
 
 function readableLabel(value: string) {
   const text = value.replaceAll("_", " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function ScoreExplanation({ explanation }: { explanation: string | null }) {
-  if (explanation === null) return <p className="muted">Score explanation unavailable.</p>;
-  const [intro, contributions] = explanation.split(" Weighted contributions: ");
-  if (!contributions) return <p>{explanation}</p>;
+function AssessmentExplanation({ assessment, row, detail }: {
+  assessment: Assessment; row: AssessedDivision; detail: GNDetail | null;
+}) {
+  if (row.score === null) {
+    const reasons = withholdingReasons(row);
+    const topics = withholdingTopics(row);
+    return (
+      <section className="panel detail-panel">
+        <h2>Why the rank was withheld</h2>
+        {reasons.map((reason) => <p key={reason}>{reason}</p>)}
+        {topics && <p>The affected information covered {topics}.</p>}
+      </section>
+    );
+  }
+  if (row.rank === null) {
+    return <section className="panel detail-panel"><h2>Rank unavailable</h2><p>The assessment recorded a result for this GN division.</p></section>;
+  }
+
+  const ranked = assessment.divisions.filter((division) => division.rank !== null);
+  const tied = ranked.filter((division) => division.rank === row.rank).length - 1;
+  const comparison = detail?.rank_comparison;
+  const advantages = comparison?.advantages.map((factor) => describeFactor(factor, true)).filter(Boolean) ?? [];
+  const disadvantages = comparison?.disadvantages.map((factor) => describeFactor(factor, false)).filter(Boolean) ?? [];
+  const hasComparison = comparison && (advantages.length > 0 || disadvantages.length > 0);
+
   return (
-    <div>
-      <p>{intro}</p>
-      <h3>Weighted contributions</h3>
-      <p className="muted">Normalised value × effective weight = contribution to the score.</p>
-      <ul className="contributions">
-        {contributions.replace(/\.$/, "").split(", ").map((entry) => {
-          const [indicator, calculation] = entry.split(": ");
-          return <li key={entry}><strong>{readableLabel(indicator)}</strong> {calculation?.replace(" x ", " × ")}</li>;
+    <section className="panel detail-panel" aria-labelledby="assessment-explanation">
+      <h2 id="assessment-explanation">Why it placed here</h2>
+      <p className="rank-statement"><strong>{ordinal(row.rank)}</strong> out of {ranked.length} ranked {ranked.length === 1 ? "GN division" : "GN divisions"}</p>
+      <p className="muted">This ranking compares locations for {assessment.business_category.toLowerCase()} within {assessment.ds_name ?? "the selected DS division"}.</p>
+      <p>This location scored <strong>{formatPoints(row.score * 100)} out of 100</strong> in this assessment.</p>
+      {comparison?.score != null && row.score !== comparison.score && (
+        <p>It scored {formatPoints(Math.abs(row.score - comparison.score) * 100)} points {row.score > comparison.score ? "above" : "below"} <strong>{comparison.gn_name}</strong> ({ordinal(comparison.rank)} place).</p>
+      )}
+      {tied > 0 && <p>This GN shares its rank with {tied === 1 ? "one other division" : `${tied} other divisions`}.</p>}
+      {hasComparison && (
+        <>
+          <p>These factors made the biggest difference compared with <strong>{comparison.gn_name}</strong>.</p>
+          <div className="comparison-factors">
+            {advantages.length > 0 && (
+              <div><h3>Helped this GN</h3><ul>{advantages.map((reason) => <li key={reason}>{reason}</li>)}</ul></div>
+            )}
+            {disadvantages.length > 0 && (
+              <div><h3>Held this GN back</h3><ul>{disadvantages.map((reason) => <li key={reason}>{reason}</li>)}</ul></div>
+            )}
+          </div>
+        </>
+      )}
+      {detail && !hasComparison && (ranked.length === 1 ? (
+        <p>This was the only GN division with a rank in this assessment.</p>
+      ) : ranked.every((division) => division.rank === row.rank) ? (
+        <p>All ranked divisions share the same position in this assessment.</p>
+      ) : <p>A comparison of the factors behind this position is unavailable for this assessment.</p>)}
+    </section>
+  );
+}
+
+function FactorDetails({ detail }: { detail: GNDetail }) {
+  if (!detail.indicators.length) return null;
+  const peer = detail.rank_comparison?.gn_name;
+  return (
+    <section className="panel detail-panel" aria-labelledby="factor-details">
+      <h2 id="factor-details">What the assessment found here</h2>
+      <p className="muted">The measurements come from this assessment. Points show how much each factor contributed to the overall result.</p>
+      <div className="comparison-factors">
+        {detail.indicators.map((indicator) => {
+          const breakdown = detail.factor_breakdown?.[indicator.id];
+          const sources = indicator.sources?.map((source) => describeSource(source.type, source.label, formatMeasurement(source.value, source.unit))).filter(Boolean);
+          return (
+            <div key={`${indicator.id}/${indicator.rule_id}`}>
+              <h3>{readableLabel(factorName(indicator.id))}</h3>
+              {indicator.value !== null && <p>
+                {describeMeasurement(indicator.id, formatMeasurement(indicator.value, indicator.unit))}
+                {peer && breakdown?.peer_value != null && <>, compared with {formatMeasurement(breakdown.peer_value, indicator.unit)} in {peer}</>}.
+              </p>}
+              {sources && sources.length > 0 && <p>{new Intl.ListFormat("en", { type: "conjunction" }).format(sources.filter((source): source is string => source !== null))}.</p>}
+              {breakdown?.points != null && <p className="muted">
+                This added {formatPoints(breakdown.points)} points to the result
+                {peer && breakdown.peer_points != null && <> compared with {formatPoints(breakdown.peer_points)} points in {peer}</>}.
+              </p>}
+            </div>
+          );
         })}
-      </ul>
-    </div>
+      </div>
+    </section>
   );
 }
 
@@ -102,15 +170,7 @@ export function GNDivisionDetail({ assessment, row }: { assessment: Assessment; 
           {row.gn_name !== row.gn_id && <p>GN division {row.gn_id}</p>}
         </div>
       </section>
-      <section className="panel detail-panel">
-        <h2>Assessment result</h2>
-        <dl className="assessment-context">
-          <div><dt>Suitability score</dt><dd>{row.score === null ? unavailable : numberFormat.format(row.score)}</dd></div>
-          <div><dt>Rank</dt><dd>{row.rank ?? unavailable}</dd></div>
-          <div><dt>Readiness</dt><dd><Readiness row={row} /></dd></div>
-        </dl>
-        {detail && <ScoreExplanation explanation={detail.explanation} />}
-      </section>
+      <AssessmentExplanation assessment={assessment} row={row} detail={detail} />
       {error && (
         <section className="panel detail-panel" role="alert">
           <h2>Could not load GN details</h2>
@@ -119,32 +179,7 @@ export function GNDivisionDetail({ assessment, row }: { assessment: Assessment; 
         </section>
       )}
       {!detail && !error && <p className="panel detail-panel" role="status">Loading GN details…</p>}
-      {detail && (
-        <>
-          <section className="panel detail-panel" aria-labelledby="indicators">
-            <h2 id="indicators">Assessment indicators</h2>
-            {detail.indicators.length === 0 ? <p className="muted">Exported indicators are unavailable for this GN.</p> : (
-              <div className="table-wrap" tabIndex={0} role="region" aria-label="Assessment indicators">
-                <table>
-                  <thead><tr><th scope="col">Indicator</th><th scope="col">Value</th><th scope="col">Method</th><th scope="col">Rule</th></tr></thead>
-                  <tbody>{detail.indicators.map((indicator) => (
-                    <tr key={`${indicator.id}/${indicator.rule_id}`}>
-                      <th scope="row">{readableLabel(indicator.id)}</th>
-                      <td>{indicator.value === null ? unavailable : [numberFormat.format(indicator.value), indicator.unit].filter(Boolean).join(" ")}</td>
-                      <td>{indicator.method ? readableLabel(indicator.method) : unavailable}</td>
-                      <td>
-                        {indicator.rule_id ?? unavailable}{indicator.rule_version && ` · v${indicator.rule_version}`}
-                        {indicator.rule_description && <small>{indicator.rule_description}</small>}
-                      </td>
-                    </tr>
-                  ))}</tbody>
-                </table>
-              </div>
-            )}
-          </section>
-          <EvidenceRecords detail={detail} />
-        </>
-      )}
+      {detail && <><FactorDetails detail={detail} /><EvidenceRecords detail={detail} /></>}
     </>
   );
 }

@@ -1,34 +1,15 @@
 import { useState } from "react";
 import type { Assessment, AssessedDivision } from "./api";
+import { withholdingReasons } from "./resultLanguage";
 
-const statuses = {
-  READY_FOR_SCORING: "Ready for scoring",
-  INSUFFICIENT_EVIDENCE: "Insufficient evidence",
-  INVALID_INPUT: "Invalid input",
-};
-
-const reasonLabels: Record<string, string> = {
-  "INSUFFICIENT_COVERAGE": "Business coverage is insufficient",
-  "MISSING_REQUIRED_INPUT": "A required observation is missing",
-};
-
-function readable(value: string) {
-  return value.replaceAll("_", " ").toLowerCase();
-}
-
-export function Readiness({ row }: { row: AssessedDivision }) {
-  const hasDetails = row.reason_codes.length > 0 || row.affected_inputs.length > 0 || row.warnings.length > 0;
+function Readiness({ row }: { row: AssessedDivision }) {
+  const withheld = row.score === null;
   return (
     <>
-      <span className={"status " + (row.score === null ? "withheld" : "scored")}>{statuses[row.readiness_status]}</span>
-      {hasDetails && (
-        <div className="readiness-notes">
-          {row.reason_codes.length > 0 && <ul>{row.reason_codes.map((code) => <li key={code}>{reasonLabels[code] ?? readable(code)}</li>)}</ul>}
-          {row.affected_inputs.length > 0 && <p>Affected inputs · {row.affected_inputs.map(readable).join(", ")}</p>}
-          {row.warnings.map((warning) => <p key={warning}>{warning}</p>)}
-        </div>
-      )}
-      {row.score === null && row.reason_codes.length === 0 && <p className="readiness-notes">Withholding reason unavailable.</p>}
+      <span className={"status " + (withheld ? "withheld" : "scored")}>
+        {withheld ? "Rank withheld" : row.rank === null ? "Rank unavailable" : "Ranked"}
+      </span>
+      {withheld && <p className="readiness-notes">{withholdingReasons(row)[0]}</p>}
     </>
   );
 }
@@ -43,7 +24,6 @@ export function AssessmentResults({ assessment }: { assessment: Assessment }) {
   return (
     <>
       <dl className="assessment-context">
-        <div><dt>Scoring scenario</dt><dd>{assessment.scenario_id ?? "Unavailable"}{assessment.scenario_version && ` · v${assessment.scenario_version}`}</dd></div>
         <div><dt>Assessment date</dt><dd>{Number.isNaN(date.getTime()) ? "Unavailable" : (
           <time dateTime={assessment.evaluated_at}>{date.toLocaleString("en-LK", {
             dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Colombo",
@@ -52,14 +32,14 @@ export function AssessmentResults({ assessment }: { assessment: Assessment }) {
       </dl>
       <dl className="metrics">
         <div><dt>GN divisions assessed</dt><dd>{divisions.length}</dd></div>
-        <div><dt>Scored</dt><dd>{scoredCount}</dd></div>
-        <div><dt>Scores withheld</dt><dd>{divisions.length - scoredCount}</dd></div>
+        <div><dt>Results available</dt><dd>{scoredCount}</dd></div>
+        <div><dt>Ranks withheld</dt><dd>{divisions.length - scoredCount}</dd></div>
       </dl>
       <section className="panel">
         <div className="results-heading">
           <div>
             <h2>GN division results</h2>
-            <p className="muted">Scores range from 0 to 1 and are relative to the ready divisions in this assessment.</p>
+            <p className="muted">Ranks compare locations within this assessment.{assessment.has_gn_details && " Select a GN division to see what shaped its result."}</p>
           </div>
           <div className="filter-field">
             <label htmlFor="result-filter">Show divisions</label>
@@ -68,8 +48,8 @@ export function AssessmentResults({ assessment }: { assessment: Assessment }) {
               if (value === "all" || value === "scored" || value === "withheld") setFilter(value);
             }}>
               <option value="all">All divisions</option>
-              <option value="scored">Scored</option>
-              <option value="withheld">Scores withheld</option>
+              <option value="scored">Results available</option>
+              <option value="withheld">Ranks withheld</option>
             </select>
           </div>
         </div>
@@ -77,7 +57,7 @@ export function AssessmentResults({ assessment }: { assessment: Assessment }) {
         {visible.length === 0 ? <p className="muted">No divisions match this filter.</p> : (
           <div className="table-wrap" tabIndex={0} aria-label="GN division results" role="region">
             <table>
-              <thead><tr><th scope="col">Rank</th><th scope="col">GN division</th><th scope="col">Suitability score</th><th scope="col">Evidence readiness</th></tr></thead>
+              <thead><tr><th scope="col">Rank</th><th scope="col">GN division</th><th scope="col">Result</th></tr></thead>
               <tbody>
                 {visible.map((row) => (
                   <tr key={row.gn_id}>
@@ -90,9 +70,6 @@ export function AssessmentResults({ assessment }: { assessment: Assessment }) {
                       ) : row.gn_name}
                       {row.gn_name !== row.gn_id && <small>{row.gn_id}</small>}
                     </th>
-                    <td>{row.score !== null && (
-                      <div className="score"><span>{row.score.toFixed(3)}</span><meter min="0" max="1" value={row.score} aria-label="Suitability score" /></div>
-                    )}</td>
                     <td><Readiness row={row} /></td>
                   </tr>
                 ))}
@@ -104,6 +81,7 @@ export function AssessmentResults({ assessment }: { assessment: Assessment }) {
       <details className="panel provenance">
         <summary>Assessment provenance</summary>
         <dl>
+          <div><dt>Scoring scenario</dt><dd>{assessment.scenario_id ?? "Unavailable"}{assessment.scenario_version && ` · v${assessment.scenario_version}`}</dd></div>
           <div><dt>Rule set version</dt><dd>{assessment.rule_set_version ?? "Unavailable"}</dd></div>
           <div><dt>Readiness policy version</dt><dd>{assessment.readiness_policy_version ?? "Unavailable"}</dd></div>
           <div><dt>Pipeline run</dt><dd>{assessment.pipeline_run_id ?? "Unavailable"}</dd></div>

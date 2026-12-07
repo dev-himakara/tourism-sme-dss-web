@@ -107,22 +107,24 @@ thead { background: #eff4ef; font-size: .86rem; }
 tbody { font-size: .92rem; }
 tbody th { min-width: 145px; font-weight: 650; }
 tbody th small { display: block; color: var(--muted); font-weight: 400; }
-.score { display: flex; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
-meter { width: 64px; accent-color: var(--green); }
 .status { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: .78rem; font-weight: 650; white-space: nowrap; }
 .status.scored { color: #174b35; background: #e3f1e5; }
 .status.withheld { color: #674710; background: #f8ecd2; }
 .division-link, .provenance summary { color: var(--green); font-weight: 650; }
 .division-link { text-underline-offset: 3px; }
 .readiness-notes { margin: 5px 0 0; color: var(--muted); font-size: .85rem; font-weight: 400; }
-.readiness-notes ul, .readiness-notes p { margin: 4px 0; }
-.readiness-notes ul, .contributions { padding-left: 18px; }
 .detail-panel { margin-top: 16px; }
 .detail-panel h3 { margin: 18px 0 8px; font-size: 1rem; }
 .detail-panel .table-wrap small { display: block; color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
 .detail-panel .assessment-context { margin-top: 12px; }
-.detail-panel p:last-child, .contributions:last-child { margin-bottom: 0; }
-.contributions li { padding-block: 2px; }
+.detail-panel p:last-child { margin-bottom: 0; }
+.rank-statement { margin: 5px 0 8px; font-size: 1.18rem; }
+.rank-statement strong { color: var(--green); font-size: 1.35em; }
+.comparison-factors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+.comparison-factors > div { border: 1px solid var(--line); background: #eff4ef; border-radius: 12px; padding: 14px 16px; }
+.comparison-factors h3 { margin: 0 0 6px; }
+.comparison-factors ul { margin: 0; padding-left: 20px; }
+.comparison-factors li + li { margin-top: 4px; }
 .provenance { margin-top: 15px; }
 .provenance dl { display: grid; gap: 7px; }
 .provenance dt { font-weight: 650; }
