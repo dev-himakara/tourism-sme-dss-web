@@ -106,7 +106,7 @@ export function EvaluationForm() {
         <aside className="panel guide">
           <h2>How it works</h2>
           <ol>
-            <li><strong>Collect local evidence</strong><p>Gather business listings, attractions, and transport access for the selected area.</p></li>
+            <li><strong>Prepare local evidence</strong><p>Use the published batch for this area, or collect evidence if no batch is available.</p></li>
             <li><strong>Check evidence readiness</strong><p>Identify GN divisions with enough evidence to score.</p></li>
             <li><strong>Compare suitability</strong><p>View the ranks and the reasons for any withheld scores.</p></li>
           </ol>

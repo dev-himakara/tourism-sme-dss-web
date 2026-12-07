@@ -71,14 +71,29 @@ input::placeholder { color: #617369; }
 .notice { border-left: 3px solid #906326; background: #fbf1df; color: #573912; padding: 11px 14px; }
 
 .evaluation { margin-top: 22px; }
+.assessment-context { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0 0 20px; }
+.assessment-context dt { color: var(--muted); font-size: .86rem; }
+.assessment-context dd { margin: 3px 0 0; font-weight: 650; overflow-wrap: anywhere; }
 .result-hero { margin-top: 14px; padding-block: clamp(26px, 4vw, 43px); }
 .result-hero h1 { font-size: clamp(2.1rem, 5vw, 3.3rem); }
-.progress-list { list-style: none; padding: 0; margin: 16px 0 0; }
+.progress-list { display: flex; flex-wrap: wrap; gap: 4px 24px; list-style: none; padding: 0; margin: 12px 0 18px; }
 .progress-list li { display: flex; align-items: center; gap: 12px; min-height: 35px; color: var(--muted); }
 .progress-list li.current { color: #164d35; font-weight: 700; }
-.stage-dot { display: grid; place-items: center; width: 21px; height: 21px; border: 1px solid #9eada0; border-radius: 50%; }
+.stage-dot { display: grid; place-items: center; flex: 0 0 21px; width: 21px; height: 21px; border: 1px solid #9eada0; border-radius: 50%; }
 .done .stage-dot, .current .stage-dot { background: var(--green); border-color: var(--green); color: #fff; }
 .current .stage-dot { box-shadow: inset 0 0 0 4px #fff; }
+.activity-panel { background: #eff4ef; border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.activity-heading { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.activity-heading p, .activity-count { margin: 0; }
+.activity-indicator { flex: 0 0 16px; width: 16px; height: 16px; border: 2px solid #a3baaa; border-top-color: var(--green); border-radius: 50%; animation: activity-turn .9s linear infinite; }
+@keyframes activity-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .activity-indicator { animation: none; } }
+.activity-detail { margin: 8px 0 12px; overflow-wrap: anywhere; }
+.activity-panel progress { display: block; width: 100%; height: 10px; accent-color: var(--green); }
+.activity-count, .progress-note { color: var(--muted); font-size: .88rem; }
+.activity-count { margin-top: 6px; }
+.progress-note { margin: 14px 0 0; }
+.screen-reader-only { position: absolute; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 0 0 20px; }
 .metrics div { background: #e8f0e5; border: 1px solid var(--line); border-radius: 12px; padding: 15px 18px; }
 .metrics dt { font-size: .88rem; color: var(--muted); }
@@ -97,9 +112,17 @@ meter { width: 64px; accent-color: var(--green); }
 .status { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: .78rem; font-weight: 650; white-space: nowrap; }
 .status.scored { color: #174b35; background: #e3f1e5; }
 .status.withheld { color: #674710; background: #f8ecd2; }
-.evidence { margin-top: 5px; color: var(--muted); font-size: .85rem; }
-.evidence summary, .provenance summary { color: var(--green); font-weight: 650; }
-.evidence ul, .evidence p { margin: 4px 0; }
+.division-link, .provenance summary { color: var(--green); font-weight: 650; }
+.division-link { text-underline-offset: 3px; }
+.readiness-notes { margin: 5px 0 0; color: var(--muted); font-size: .85rem; font-weight: 400; }
+.readiness-notes ul, .readiness-notes p { margin: 4px 0; }
+.readiness-notes ul, .contributions { padding-left: 18px; }
+.detail-panel { margin-top: 16px; }
+.detail-panel h3 { margin: 18px 0 8px; font-size: 1rem; }
+.detail-panel .table-wrap small { display: block; color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
+.detail-panel .assessment-context { margin-top: 12px; }
+.detail-panel p:last-child, .contributions:last-child { margin-bottom: 0; }
+.contributions li { padding-block: 2px; }
 .provenance { margin-top: 15px; }
 .provenance dl { display: grid; gap: 7px; }
 .provenance dt { font-weight: 650; }

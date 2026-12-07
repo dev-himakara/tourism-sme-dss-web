@@ -11,7 +11,9 @@ function App() {
     window.addEventListener("hashchange", updateRoute);
     return () => window.removeEventListener("hashchange", updateRoute);
   }, []);
-  const evaluationId = /^#\/evaluations\/([\da-f-]{36})$/i.exec(route)?.[1];
+  const match = /^#\/evaluations\/([\da-f-]{36})(?:\/divisions\/([^/]+))?$/i.exec(route);
+  const evaluationId = match?.[1]?.toLowerCase();
+  const gnId = match?.[2];
 
   return (
     <>
@@ -25,7 +27,7 @@ function App() {
         </div>
       </header>
       <main className="shell">
-        {evaluationId ? <EvaluationPage key={evaluationId} id={evaluationId} /> : <EvaluationForm />}
+        {evaluationId ? <EvaluationPage key={evaluationId} id={evaluationId} gnRoute={gnId} /> : <EvaluationForm />}
       </main>
       <footer className="shell footer">
         <span>Tourism SME Spatial Suitability DSS</span>

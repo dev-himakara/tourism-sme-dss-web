@@ -11,6 +11,10 @@ export interface Category {
 
 export type Status = "queued" | "collecting" | "capturing" | "scoring" | "completed" | "failed";
 
+export type CollectionProgress =
+  | { stage: "boundaries" | "organising_businesses" | "accessibility" | "attractions" | "checking_evidence" | "saving_evidence" }
+  | { stage: "businesses"; gn_name: string | null; category: string; completed_gns: number; total_gns: number };
+
 export interface Evaluation {
   id: string;
   ds_id: string;
@@ -19,6 +23,7 @@ export interface Evaluation {
   business_category: string;
   status: Status;
   error_code: string | null;
+  progress?: CollectionProgress | null;
 }
 
 export interface AssessedDivision {
@@ -33,17 +38,54 @@ export interface AssessedDivision {
 }
 
 export interface Assessment {
-  pipeline_run_id: string;
+  evaluation_id: string;
+  ds_id: string;
+  ds_name: string | null;
+  district: string | null;
+  business_category: string;
+  pipeline_run_id: string | null;
   snapshot_id: string;
-  rule_set_version: string;
-  scenario_id: string;
-  scenario_version: string;
-  readiness_policy_version: string;
+  rule_set_version: string | null;
+  scenario_id: string | null;
+  scenario_version: string | null;
+  readiness_policy_version: string | null;
   evaluated_at: string;
+  has_gn_details: boolean;
   divisions: AssessedDivision[];
 }
 
-class ApiError extends Error {
+interface EvidenceRecord {
+  iri: string;
+  id: string | null;
+  name: string | null;
+}
+
+export interface GNDetail {
+  evaluation_id: string;
+  snapshot_id: string;
+  gn_id: string;
+  explanation: string | null;
+  indicators: {
+    id: string;
+    value: number | null;
+    unit: string | null;
+    method: string | null;
+    rule_id: string | null;
+    rule_version: string | null;
+    rule_description: string | null;
+  }[];
+  businesses: (EvidenceRecord & { status: string | null; categories: string[] })[];
+  attractions: (EvidenceRecord & {
+    group: string | null;
+    primary_for_gn: boolean;
+    intersects_gn: boolean;
+    primary_gn_id: string | null;
+    license: string | null;
+    attribution: string | null;
+  })[];
+}
+
+export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
   }
@@ -69,6 +111,9 @@ export const api = {
   }),
   evaluation: (id: string, signal: AbortSignal) => request<Evaluation>("/evaluations/" + id, { signal }),
   results: (id: string, signal: AbortSignal) => request<Assessment>("/evaluations/" + id + "/results", { signal }),
+  gnDetail: (id: string, gnId: string, signal: AbortSignal) => request<GNDetail>(
+    `/evaluations/${id}/results/divisions/${encodeURIComponent(gnId)}`, { signal },
+  ),
 };
 
 export function errorMessage(error: unknown): string {
